@@ -1,0 +1,132 @@
+
+                        <!DOCTYPE html>
+                        <html lang="en">
+                        <head>
+                            <meta charset="UTF-8">
+                            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+              <style>
+                body {
+                  background-color: white; /* Ensure the iframe has a white background */
+                }
+
+                
+              </style>
+                        </head>
+                        <body>
+                            <!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RL OS - Boot</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #000;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            color: white;
+            overflow: hidden;
+        }
+        .loader-container {
+            text-align: center;
+        }
+        .logo {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            letter-spacing: 2px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: pulse 2s infinite;
+        }
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #333;
+            border-top: 4px solid #fff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        .status {
+            margin-top: 15px;
+            font-size: 0.9rem;
+            color: #888;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="loader-container">
+        <div class="logo">RL OS</div>
+        <div class="spinner"></div>
+        <div class="status" id="statusText">Avvio del sistema...</div>
+    </div>
+
+    <script>
+        // Funzione principale di boot
+        function bootSystem() {
+            const statusText = document.getElementById('statusText');
+            
+            // Simulazione breve ritardo di avvio per effetto scenico
+            setTimeout(() => {
+                try {
+                    // Controllo se l'installazione è stata completata
+                    // L'installer salva 'rl_os_install_data' quando finisce
+                    const installData = localStorage.getItem('rl_os_install_data');
+                    
+                    if (installData) {
+                        statusText.textContent = "Sistema rilevato. Reindirizzamento...";
+                        console.log("RL OS: Installazione trovata. Vado alla schermata di blocco.");
+                        
+                        // Piccolo ritardo per permettere la lettura del messaggio
+                        setTimeout(() => {
+                            window.location.href = 'blocco.html';
+                        }, 800);
+                    } else {
+                        statusText.textContent = "Nessuna installazione trovata. Avvio setup...";
+                        console.log("RL OS: Nessuna installazione. Vado all'installer.");
+                        
+                        setTimeout(() => {
+                            window.location.href = 'installer.html';
+                        }, 800);
+                    }
+                } catch (error) {
+                    console.error("Errore durante il boot:", error);
+                    // In caso di errore critico, mandiamo all'installer per sicurezza
+                    window.location.href = 'installer.html';
+                }
+            }, 1500);
+        }
+
+        // Avvia il processo quando la pagina è carica
+        window.addEventListener('load', bootSystem);
+    </script>
+</body>
+</html>
+
+
+
+              <script>
+                              // Dentro startInstallation() in installer.html
+localStorage.setItem('rl_os_install_data', JSON.stringify(userData));
+
+
+              </script>
+                        </body>
+                        </html>
+                    

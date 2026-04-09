@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RL OS Installer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .installer-window {
+            width: 900px;
+            height: 650px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .sidebar {
+            width: 280px;
+            background: linear-gradient(180deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 40px 25px;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #dee2e6;
+        }
+
+        .logo-section {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .logo {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            font-size: 36px;
+            font-weight: bold;
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .app-name {
+            font-size: 24px;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 5px;
+        }
+
+        .app-version {
+            font-size: 13px;
+            color: #718096;
+        }
+
+        .steps-container {
+            flex: 1;
+        }
+
+        .step-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            margin-bottom: 8px;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            cursor: default;
+        }
+
+        .step-item:hover {
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .step-item.active {
+            background: white;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+
+        .step-number {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #cbd5e0;
+            color: #718096;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 600;
+            margin-right: 12px;
+            flex-shrink: 0;
+            transition: all 0.3s ease;
+        }
+
+        .step-item.active .step-number {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .step-item.completed .step-number {
+            background: #48bb78;
+            color: white;
+        }
+
+        .step-text {
+            font-size: 14px;
+            color: #4a5568;
+            font-weight: 500;
+        }
+
+        .step-item.active .step-text {
+            color: #2d3748;
+            font-weight: 600;
+        }
+
+        .step-item.completed .step-text {
+            color: #48bb78;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .header {
+            padding: 30px 40px;
+            border-bottom: 1px solid #e2e8f0;
+            background: #fafbfc;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            color: #2d3748;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 14px;
+            color: #718096;
+        }
+
+        .content-body {
+            flex: 1;
+            padding: 40px;
+            overflow-y: auto;
+        }
+
+        .page {
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group input.error {
+            border-color: #f56565;
+        }
+
+        .error-message {
+            color: #f56565;
+            font-size: 12px;
+            margin-top: 6px;
+            display: none;
+        }
+
+        .form-group input.error + .error-message {
+            display: block;
+        }
+
+        .radio-group {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .radio-option {
+            position: relative;
+        }
+
+        .radio-option input {
+            position: absolute;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .radio-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .radio-card:hover {
+            border-color: #667eea;
+            background: #f7fafc;
+        }
+
+        .radio-option input:checked + .radio-card {
+            border-color: #667eea;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.2);
+        }
+
+        .radio-icon {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .radio-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .radio-desc {
+            font-size: 12px;
+            color: #718096;
+            margin-top: 4px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 15px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .checkbox-item label {
+            font-size: 14px;
+            color: #4a5568;
+            cursor: pointer;
+        }
+
+        .btn-group {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-prev {
+            background: #edf2f7;
+            color: #4a5568;
+        }
+
+        .btn-prev:hover {
+            background: #e2e8f0;
+        }
+
+        .btn-prev:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-next {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-next:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .btn-next:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Installation Page */
+        .installation-container {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .progress-circle {
+            width: 150px;
+            height: 150px;
+            margin: 0 auto 30px;
+            position: relative;
+        }
+
+        .progress-svg {
+            transform: rotate(-90deg);
+            width: 100%;
+            height: 100%;
+        }
+
+        .progress-bg {
+            fill: none;
+            stroke: #e2e8f0;
+            stroke-width: 8;
+        }
+
+        .progress-bar {
+            fill: none;
+            stroke: url(#gradient);
+            stroke-width: 8;
+            stroke-linecap: round;
+            stroke-dasharray: 440;
+            stroke-dashoffset: 440;
+            transition: stroke-dashoffset 0.5s ease;
+        }
+
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 28px;
+            font-weight: 700;
+            color: #2d3748;
+        }
+
+        .install-status {
+            margin-bottom: 30px;
+        }
+
+        .status-title {
+            font-size: 22px;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 10px;
+        }
+
+        .status-subtitle {
+            font-size: 14px;
+            color: #718096;
+        }
+
+        .file-list {
+            text-align: left;
+            max-width: 400px;
+            margin: 0 auto;
+            background: #f7fafc;
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 13px;
+            color: #4a5568;
+        }
+
+        .file-item:last-child {
+            border-bottom: none;
+        }
+
+        .file-icon {
+            margin-right: 10px;
+            font-size: 16px;
+        }
+
+        .file-status {
+            margin-left: auto;
+            font-size: 12px;
+            color: #48bb78;
+        }
+
+        .file-status.pending {
+            color: #cbd5e0;
+        }
+
+        .file-status.current {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        /* Summary Page */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .summary-card {
+            background: #f7fafc;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .summary-label {
+            font-size: 12px;
+            color: #718096;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .summary-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .terms-section {
+            background: #fffaf0;
+            border: 1px solid #fbd38d;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .terms-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #c05621;
+            margin-bottom: 10px;
+        }
+
+        .terms-text {
+            font-size: 13px;
+            color: #744210;
+            line-height: 1.6;
+            max-height: 150px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .checkbox-terms {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .checkbox-terms input {
+            margin-top: 3px;
+        }
+
+        .checkbox-terms label {
+            font-size: 13px;
+            color: #4a5568;
+            line-height: 1.5;
+        }
+
+        /* Disk Selection */
+        .disk-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 15px;
+        }
+
+        .disk-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .disk-item:hover {
+            border-color: #667eea;
+            background: #f7fafc;
+        }
+
+        .disk-item.selected {
+            border-color: #667eea;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+        }
+
+        .disk-icon {
+            font-size: 32px;
+            margin-right: 15px;
+        }
+
+        .disk-info {
+            flex: 1;
+        }
+
+        .disk-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 4px;
+        }
+
+        .disk-size {
+            font-size: 13px;
+            color: #718096;
+        }
+
+        .disk-selected {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid #cbd5e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            color: transparent;
+            transition: all 0.3s ease;
+        }
+
+        .disk-item.selected .disk-selected {
+            background: #667eea;
+            border-color: #667eea;
+            color: white;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e0;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a0aec0;
+        }
+    </style>
+</head>
+<body>
+    <div class="installer-window">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="logo-section">
+                <div class="logo">RL</div>
+                <div class="app-name">RL OS</div>
+                <div class="app-version">Versione 2024</div>
+            </div>
+            
+            <div class="steps-container">
+                <div class="step-item active" id="step-1">
+                    <div class="step-number">1</div>
+                    <div class="step-text">Lingua</div>
+                </div>
+                <div class="step-item" id="step-2">
+                    <div class="step-number">2</div>
+                    <div class="step-text">Licenza</div>
+                </div>
+                <div class="step-item" id="step-3">
+                    <div class="step-number">3</div>
+                    <div class="step-text">Disco</div>
+                </div>
+                <div class="step-item" id="step-4">
+                    <div class="step-number">4</div>
+                    <div class="step-text">Account</div>
+                </div>
+                <div class="step-item" id="step-5">
+                    <div class="step-number">5</div>
+                    <div class="step-text">Riepilogo</div>
+                </div>
+                <div class="step-item" id="step-6">
+                    <div class="step-number">6</div>
+                    <div class="step-text">Installazione</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="header">
+                <h1 id="page-title">Benvenuto in RL OS</h1>
+                <p id="page-description">Configura le impostazioni di installazione</p>
+            </div>
+
+            <div class="content-body">
+                <!-- Page 1: Language -->
+                <div class="page active" id="page-1">
+                    <div class="form-group">
+                        <label>Lingua di installazione</label>
+                        <select id="language">
+                            <option value="it">Italiano</option>
+                            <option value="en">English</option>
+                            <option value="de">Deutsch</option>
+                            <option value="fr">Français</option>
+                            <option value="es">Español</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Layout tastiera</label>
+                        <select id="keyboard">
+                            <option value="it">Italiano</option>
+                            <option value="ch">Svizzero Italiano</option>
+                            <option value="us">Inglese (US)</option>
+                            <option value="uk">Inglese (UK)</option>
+                            <option value="de">Tedesco</option>
+                            <option value="fr">Francese</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Fuso orario</label>
+                        <select id="timezone">
+                            <option value="europe/rome">(UTC+01:00) Roma, Milano</option>
+                            <option value="europe/london">(UTC+00:00) Londra</option>
+                            <option value="europe/paris">(UTC+01:00) Parigi, Berlino</option>
+                            <option value="europe/madrid">(UTC+01:00) Madrid</option>
+                            <option value="utc">(UTC+00:00) Tempo Universale Coordinato</option>
+                        </select>
+                    </div>
+
+                    <div class="btn-group">
+                        <button class="btn btn-prev" disabled>Indietro</button>
+                        <button class="btn btn-next" onclick="nextPage(2)">Avanti</button>
+                    </div>
+                </div>
+
+                <!-- Page 2: License -->
+                <div class="page" id="page-2">
+                    <div class="radio-group">
+                        <label class="radio-option">
+                            <input type="radio" name="license" value="retail" checked>
+                            <div class="radio-card">
+                                <div class="radio-icon">🏷️</div>
+                                <div class="radio-label">Chiave Prodotto</div>
+                                <div class="radio-desc">Inserisci la tua chiave</div>
+                            </div>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="license" value="trial">
+                            <div class="radio-card">
+                                <div class="radio-icon">⏱️</div>
+                                <div class="radio-label">Versione di Prova</div>
+                                <div class="radio-desc">30 giorni gratuiti</div>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div class="form-group" id="product-key-group" style="margin-top: 25px;">
+                        <label>Chiave prodotto</label>
+                        <input type="text" id="productKey" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" maxlength="29">
+                        <div class="error-message">Inserisci una chiave prodotto valida</div>
+                    </div>
+
+                    <div class="btn-group">
+                        <button class="btn btn-prev" onclick="prevPage(1)">Indietro</button>
+                        <button class="btn btn-next" onclick="validateLicense()">Avanti</button>
+                    </div>
+                </div>
+
+                <!-- Page 3: Disk Selection -->
+                <div class="page" id="page-3">
+                    <div class="form-group">
+                        <label>Seleziona il disco di installazione</label>
+                        <div class="disk-list">
+                            <div class="disk-item selected" onclick="selectDisk(this, 'SSD NVMe')">
+                                <div class="disk-icon">💾</div>
+                                <div class="disk-info">
+                                    <div class="disk-name">SSD NVMe 512GB</div>
+                                    <div class="disk-size">Spazio libero: 480GB</div>
+                                </div>
+                                <div class="disk-selected">✓</div>
+                            </div>
+                            <div class="disk-item" onclick="selectDisk(this, 'HDD SATA')">
+                                <div class="disk-icon">🗄️</div>
+                                <div class="disk-info">
+                                    <div class="disk-name">HDD SATA 1TB</div>
+                                    <div class="disk-size">Spazio libero: 850GB</div>
+                                </div>
+                                <div class="disk-selected">✓</div>
+                            </div>
+                            <div class="disk-item" onclick="selectDisk(this, 'SSD SATA')">
+                                <div class="disk-icon">💿</div>
+                                <div class="disk-info">
+                                    <div class="disk-name">SSD SATA 256GB</div>
+                                    <div class="disk-size">Spazio libero: 200GB</div>
+                                </div>
+                                <div class="disk-selected">✓</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="checkbox-group">
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="format-disk" checked>
+                            <label for="format-disk">Formatta il disco selezionato (tutti i dati saranno eliminati)</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="create-partitions">
+                            <label for="create-partitions">Crea partizioni automaticamente</label>
+                        </div>
+                    </div>
+
+                    <div class="btn-group">
+                        <button class="btn btn-prev" onclick="prevPage(2)">Indietro</button>
+                        <button class="btn btn-next" onclick="nextPage(4)">Avanti</button>
+                    </div>
+                </div>
+
+                <!-- Page 4: Account -->
+                <div class="page" id="page-4">
+                    <div class="form-group">
+                        <label>Nome utente</label>
+                        <input type="text" id="username" placeholder="Inserisci il tuo nome">
+                        <div class="error-message">Il nome utente è obbligatorio</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="password" placeholder="••••••••">
+                        <div class="error-message">La password deve contenere almeno 6 caratteri</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Conferma password</label>
+                        <input type="password" id="confirm-password" placeholder="••••••••">
+                        <div class="error-message">Le password non corrispondono</div>
+                    </div>
+
+                    <div class="checkbox-group">
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="auto-login">
+                            <label for="auto-login">Accedi automaticamente all'avvio</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="admin-rights" checked>
+                            <label for="admin-rights">Concedi privilegi di amministratore</label>
+                        </div>
+                    </div>
+
+                    <div class="btn-group">
+                        <button class="btn btn-prev" onclick="prevPage(3)">Indietro</button>
+                        <button class="btn btn-next" onclick="validateAccount()">Avanti</button>
+                    </div>
+                </div>
+
+                <!-- Page 5: Summary -->
+                <div class="page" id="page-5">
+                    <div class="summary-grid">
+                        <div class="summary-card">
+                            <div class="summary-label">Lingua</div>
+                            <div class="summary-value" id="summary-lang">Italiano</div>
+                        </div>
+                        <div class="summary-card">
+                            <div class="summary-label">Tastiera</div>
+                            <div class="summary-value" id="summary-keyboard">Italiano</div>
+                        </div>
+                        <div class="summary-card">
+                            <div class="summary-label">Licenza</div>
+                            <div class="summary-value" id="summary-license">Chiave Prodotto</div>
+                        </div>
+                        <div class="summary-card">
+                            <div class="summary-label">Disco</div>
+                            <div class="summary-value" id="summary-disk">SSD NVMe 512GB</div>
+                        </div>
+                        <div class="summary-card">
+                            <div class="summary-label">Utente</div>
+                            <div class="summary-value" id="summary-user">-</div>
+                        </div>
+                        <div class="summary-card">
+                            <div class="summary-label">Fuso Orario</div>
+                            <div class="summary-value" id="summary-timezone">Roma</div>
+                        </div>
+                    </div>
+
+                    <div class="terms-section">
+                        <div class="terms-title">📋 Termini di Licenza</div>
+                        <div class="terms-text">
+                            Installando RL OS, accetti i termini di licenza d'uso. Questo software è fornito "così com'è", senza garanzie di alcun tipo. L'utente si assume tutti i rischi relativi all'installazione e all'utilizzo del software. È vietata la distribuzione non autorizzata. Tutti i diritti riservati a RL OS Inc.
+                        </div>
+                        <div class="checkbox-terms">
+                            <input type="checkbox" id="accept-terms">
+                            <label for="accept-terms">Ho letto e accetto i termini di licenza e l'informativa sulla privacy</label>
+                        </div>
+                    </div>
+
+                    <div class="btn-group">
+                        <button class="btn btn-prev" onclick="prevPage(4)">Indietro</button>
+                        <button class="btn btn-next" id="install-btn" onclick="startInstallation()" disabled>Installa</button>
+                    </div>
+                </div>
+
+                <!-- Page 6: Installation -->
+                <div class="page" id="page-6">
+                    <div class="installation-container">
+                        <div class="progress-circle">
+                            <svg class="progress-svg" viewBox="0 0 150 150">
+                                <defs>
+                                    <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#667eea"/>
+                                        <stop offset="100%" style="stop-color:#764ba2"/>
+                                    </linearGradient>
+                                </defs>
+                                <circle class="progress-bg" cx="75" cy="75" r="70"/>
+                                <circle class="progress-bar" id="progress-bar" cx="75" cy="75" r="70"/>
+                            </svg>
+                            <div class="progress-text" id="progress-percent">0%</div>
+                        </div>
+
+                        <div class="install-status">
+                            <div class="status-title" id="status-title">Preparazione installazione...</div>
+                            <div class="status-subtitle" id="status-subtitle">Attendere prego</div>
+                        </div>
+
+                        <div class="file-list" id="file-list">
+                            <div class="file-item">
+                                <span class="file-icon">📦</span>
+                                <span>Sistema operativo</span>
+                                <span class="file-status current" id="file-1">In corso...</span>
+                            </div>
+                            <div class="file-item">
+                                <span class="file-icon">🔧</span>
+                                <span>Driver hardware</span>
+                                <span class="file-status pending" id="file-2">In attesa</span>
+                            </div>
+                            <div class="file-item">
+                                <span class="file-icon">⚙️</span>
+                                <span>Componenti sistema</span>
+                                <span class="file-status pending" id="file-3">In attesa</span>
+                            </div>
+                            <div class="file-item">
+                                <span class="file-icon">️</span>
+                                <span>Sicurezza e aggiornamenti</span>
+                                <span class="file-status pending" id="file-4">In attesa</span>
+                            </div>
+                            <div class="file-item">
+                                <span class="file-icon">✨</span>
+                                <span>Ottimizzazione finale</span>
+                                <span class="file-status pending" id="file-5">In attesa</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentStep = 1;
+        const totalSteps = 6;
+        let selectedDiskName = 'SSD NVMe 512GB';
+
+        // Format product key input
+        document.getElementById('productKey').addEventListener('input', function(e) {
+            let value = e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+            let formatted = '';
+            for (let i = 0; i < value.length && i < 25; i++) {
+                if (i > 0 && i % 5 === 0) formatted += '-';
+                formatted += value[i];
+            }
+            e.target.value = formatted;
+        });
+
+        // Toggle license type visibility
+        document.querySelectorAll('input[name="license"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                document.getElementById('product-key-group').style.display = 
+                    this.value === 'retail' ? 'block' : 'none';
+            });
+        });
+
+        // Accept terms checkbox
+        document.getElementById('accept-terms').addEventListener('change', function() {
+            document.getElementById('install-btn').disabled = !this.checked;
+        });
+
+        function updateSidebar(step) {
+            for (let i = 1; i <= totalSteps; i++) {
+                const el = document.getElementById(`step-${i}`);
+                el.classList.remove('active', 'completed');
+                if (i < step) {
+                    el.classList.add('completed');
+                    el.querySelector('.step-number').textContent = '✓';
+                } else if (i === step) {
+                    el.classList.add('active');
+                    el.querySelector('.step-number').textContent = i;
+                } else {
+                    el.querySelector('.step-number').textContent = i;
+                }
+            }
+        }
+
+        function showPage(pageNum) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(`page-${pageNum}`).classList.add('active');
+            updateSidebar(pageNum);
+            updateHeader(pageNum);
+            
+            if (pageNum === 5) {
+                updateSummary();
+            }
+        }
+
+        function updateHeader(pageNum) {
+            const headers = {
+                1: ['Benvenuto in RL OS', 'Configura le impostazioni di base'],
+                2: ['Attivazione', 'Inserisci la tua chiave prodotto o usa la versione di prova'],
+                3: ['Selezione Disco', 'Scegli dove installare RL OS'],
+                4: ['Crea Account', 'Personalizza il tuo profilo utente'],
+                5: ['Riepilogo', 'Verifica le impostazioni prima di installare'],
+                6: ['Installazione', 'RL OS si sta installando sul tuo computer']
+            };
+            document.getElementById('page-title').textContent = headers[pageNum][0];
+            document.getElementById('page-description').textContent = headers[pageNum][1];
+        }
+
+        function nextPage(targetStep) {
+            currentStep = targetStep;
+            showPage(currentStep);
+        }
+
+        function prevPage(targetStep) {
+            currentStep = targetStep;
+            showPage(currentStep);
+        }
+
+        function selectDisk(element, diskName) {
+            document.querySelectorAll('.disk-item').forEach(d => d.classList.remove('selected'));
+            element.classList.add('selected');
+            selectedDiskName = diskName;
+        }
+
+        function validateLicense() {
+            const licenseType = document.querySelector('input[name="license"]:checked').value;
+            const productKey = document.getElementById('productKey').value;
+            
+            if (licenseType === 'retail' && productKey.length < 29) {
+                document.getElementById('productKey').classList.add('error');
+                return;
+            }
+            
+            nextPage(3);
+        }
+
+        function validateAccount() {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirm-password').value;
+            
+            let valid = true;
+            
+            if (!username) {
+                document.getElementById('username').classList.add('error');
+                valid = false;
+            } else {
+                document.getElementById('username').classList.remove('error');
+            }
+            
+            if (password.length < 6) {
+                document.getElementById('password').classList.add('error');
+                valid = false;
+            } else {
+                document.getElementById('password').classList.remove('error');
+            }
+            
+            if (password !== confirmPassword) {
+                document.getElementById('confirm-password').classList.add('error');
+                valid = false;
+            } else {
+                document.getElementById('confirm-password').classList.remove('error');
+            }
+            
+            if (valid) {
+                nextPage(5);
+            }
+        }
+
+        function updateSummary() {
+            const langMap = {
+                'it': 'Italiano',
+                'en': 'English',
+                'de': 'Deutsch',
+                'fr': 'Français',
+                'es': 'Español'
+            };
+            
+            const kbMap = {
+                'it': 'Italiano',
+                'ch': 'Svizzero Italiano',
+                'us': 'Inglese (US)',
+                'uk': 'Inglese (UK)',
+                'de': 'Tedesco',
+                'fr': 'Francese'
+            };
+            
+            const tzMap = {
+                'europe/rome': 'Roma',
+                'europe/london': 'Londra',
+                'europe/paris': 'Parigi',
+                'europe/madrid': 'Madrid',
+                'utc': 'UTC'
+            };
+            
+            document.getElementById('summary-lang').textContent = langMap[document.getElementById('language').value];
+            document.getElementById('summary-keyboard').textContent = kbMap[document.getElementById('keyboard').value];
+            document.getElementById('summary-license').textContent = 
+                document.querySelector('input[name="license"]:checked').value === 'retail' ? 'Chiave Prodotto' : 'Versione di Prova';
+            document.getElementById('summary-disk').textContent = selectedDiskName;
+            document.getElementById('summary-user').textContent = document.getElementById('username').value || '-';
+            document.getElementById('summary-timezone').textContent = tzMap[document.getElementById('timezone').value];
+        }
+
+        function startInstallation() {
+            nextPage(6);
+            
+            const userData = {
+                username: document.getElementById('username').value,
+                password: document.getElementById('password').value,
+                language: document.getElementById('language').value,
+                keyboard: document.getElementById('keyboard').value,
+                timezone: document.getElementById('timezone').value,
+                licenseType: document.querySelector('input[name="license"]:checked').value,
+                productKey: document.getElementById('productKey').value,
+                disk: selectedDiskName,
+                formatDisk: document.getElementById('format-disk').checked,
+                autoLogin: document.getElementById('auto-login').checked,
+                adminRights: document.getElementById('admin-rights').checked,
+                installDate: new Date().toISOString()
+            };
+            
+            localStorage.setItem('rl_os_install_data', JSON.stringify(userData));
+            localStorage.setItem('rl_os_user', userData.username);
+            
+            const progressBar = document.getElementById('progress-bar');
+            const progressPercent = document.getElementById('progress-percent');
+            const statusTitle = document.getElementById('status-title');
+            const statusSubtitle = document.getElementById('status-subtitle');
+            
+            const statuses = [
+                { title: 'Copia file di sistema...', subtitle: '0%' },
+                { title: 'Installazione driver...', subtitle: '25%' },
+                { title: 'Configurazione componenti...', subtitle: '50%' },
+                { title: 'Applicazione aggiornamenti...', subtitle: '75%' },
+                { title: 'Ottimizzazione finale...', subtitle: '90%' }
+            ];
+            
+            let progress = 0;
+            let statusIndex = 0;
+            
+            const interval = setInterval(() => {
+                progress += Math.random() * 3 + 1;
+                if (progress > 100) progress = 100;
+                
+                const offset = 440 - (440 * progress / 100);
+                progressBar.style.strokeDashoffset = offset;
+                progressPercent.textContent = Math.round(progress) + '%';
+                
+                const newStatusIndex = Math.floor((progress - 1) / 20);
+                if (newStatusIndex !== statusIndex && newStatusIndex < statuses.length) {
+                    statusIndex = newStatusIndex;
+                    statusTitle.textContent = statuses[statusIndex].title;
+                    statusSubtitle.textContent = statuses[statusIndex].subtitle;
+                    
+                    // Update file status
+                    for (let i = 1; i <= 5; i++) {
+                        const fileEl = document.getElementById(`file-${i}`);
+                        if (i < statusIndex + 1) {
+                            fileEl.textContent = 'Completato';
+                            fileEl.className = 'file-status';
+                            fileEl.style.color = '#48bb78';
+                        } else if (i === statusIndex + 1) {
+                            fileEl.textContent = 'In corso...';
+                            fileEl.className = 'file-status current';
+                        } else {
+                            fileEl.textContent = 'In attesa';
+                            fileEl.className = 'file-status pending';
+                        }
+                    }
+                }
+                
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        statusTitle.textContent = 'Installazione completata! ✓';
+                        statusSubtitle.textContent = 'Riavvio del sistema in corso...';
+                        
+                        setTimeout(() => {
+                            window.location.href = 'desktop.html';
+                        }, 2000);
+                    }, 500);
+                }
+            }, 200);
+        }
+
+        // Initialize
+        updateSidebar(1);
+    </script>
+</body>
+</html>
+

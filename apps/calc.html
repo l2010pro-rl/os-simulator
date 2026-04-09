@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calcolatrice Windows Pro</title>
+    <style>
+        /* --- STILE GENERALE --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: #202020;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- HEADER & MENU --- */
+        header {
+            height: 50px;
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
+            background-color: #202020;
+            z-index: 10;
+        }
+
+        .menu-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 10px;
+            margin-right: 10px;
+        }
+        .menu-btn:hover { background-color: #3b3b3b; border-radius: 4px; }
+
+        .mode-title {
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        /* Menu Laterale (Sidebar) */
+        .sidebar {
+            position: absolute;
+            top: 50px;
+            left: 0;
+            width: 250px;
+            height: calc(100vh - 50px);
+            background-color: #2b2b2b;
+            transform: translateX(-100%);
+            transition: transform 0.2s ease-in-out;
+            z-index: 20;
+            padding-top: 20px;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.5);
+        }
+
+        .sidebar.active {
+            transform: translateX(0);
+        }
+
+        .sidebar-item {
+            padding: 15px 25px;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            font-size: 0.95rem;
+        }
+
+        .sidebar-item:hover { background-color: #3b3b3b; }
+        .sidebar-item.active-mode { background-color: #3b3b3b; border-left: 3px solid #76b9ed; }
+        .sidebar-icon { margin-right: 15px; width: 20px; text-align: center; }
+
+        /* Overlay per chiudere il menu cliccando fuori */
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 15;
+            display: none;
+        }
+        .overlay.active { display: block; }
+
+        /* --- AREA PRINCIPALE --- */
+        .main-content {
+            flex: 1;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- VISTE (Standard, Scientifica, Convertitore) --- */
+        .view {
+            display: none;
+            height: 100%;
+            flex-direction: column;
+            animation: fadeIn 0.2s;
+        }
+        .view.active-view { display: flex; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* --- DISPLAY --- */
+        .display-area {
+            background-color: #202020;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: flex-end;
+            padding: 20px 40px;
+            word-break: break-all;
+        }
+
+        .history {
+            font-size: 1.2rem;
+            color: #a6a6a6;
+            min-height: 25px;
+            margin-bottom: 5px;
+        }
+
+        .current-input {
+            font-size: 4rem;
+            font-weight: 300;
+        }
+
+        /* --- GRIGLIA TASTI --- */
+        .keypad {
+            flex: 1;
+            display: grid;
+            gap: 4px;
+            padding: 4px;
+            background-color: #202020;
+        }
+
+        button {
+            border: none;
+            outline: none;
+            background-color: #3b3b3b;
+            color: white;
+            font-size: 1.3rem;
+            cursor: pointer;
+            transition: background-color 0.1s;
+            width: 100%;
+            height: 100%;
+            border-radius: 2px;
+        }
+
+        button:hover { background-color: #767676; }
+        button:active { background-color: #ffffff; color: black; }
+
+        .btn-equals { background-color: #76b9ed; color: black; }
+        .btn-equals:hover { background-color: #5ea1cf; }
+        
+        .btn-operator { background-color: #323232; }
+        .btn-sci { background-color: #2b2b2b; font-size: 1rem; }
+
+        /* Layout Griglia Standard (4 Colonne) */
+        .grid-standard {
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(5, 1fr);
+        }
+
+        /* Layout Griglia Scientifica (6 Colonne) */
+        .grid-scientific {
+            grid-template-columns: repeat(6, 1fr);
+            grid-template-rows: repeat(6, 1fr);
+        }
+
+        /* --- CONVERTITORE UI --- */
+        .converter-container {
+            padding: 40px;
+            color: white;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .converter-row {
+            margin-bottom: 30px;
+        }
+
+        .converter-label {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            color: #a6a6a6;
+        }
+
+        .converter-input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="number"], select {
+            background-color: #3b3b3b;
+            border: 2px solid transparent;
+            color: white;
+            padding: 15px;
+            font-size: 1.2rem;
+            width: 100%;
+            outline: none;
+        }
+        
+        input[type="number"]:focus, select:focus {
+            border-color: #76b9ed;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 600px) {
+            .current-input { font-size: 3rem; }
+            .grid-scientific { grid-template-columns: repeat(4, 1fr); } /* Riduci colonne su mobile */
+            .sidebar { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+        <div class="mode-title" id="mode-title">Standard</div>
+    </header>
+
+    <!-- Sidebar Menu -->
+    <div class="overlay" onclick="toggleSidebar()"></div>
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-item active-mode" onclick="switchMode('standard', this)">
+            <span class="sidebar-icon">📏</span> Standard
+        </div>
+        <div class="sidebar-item" onclick="switchMode('scientific', this)">
+            <span class="sidebar-icon">📐</span> Scientifica
+        </div>
+        <div class="sidebar-item" onclick="switchMode('converter', this)">
+            <span class="sidebar-icon">⚖️</span> Convertitore
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        
+        <!-- VISTA STANDARD -->
+        <div id="view-standard" class="view active-view">
+            <div class="display-area">
+                <div class="history" id="history-std"></div>
+                <div class="current-input" id="display-std">0</div>
+            </div>
+            <div class="keypad grid-standard">
+                <button onclick="clearDisplay('std')" class="btn-operator">C</button>
+                <button onclick="backspace('std')" class="btn-operator">⌫</button>
+                <button onclick="appendOperator('%', 'std')" class="btn-operator">%</button>
+                <button onclick="appendOperator('/', 'std')" class="btn-operator">÷</button>
+
+                <button onclick="appendNumber('7', 'std')">7</button>
+                <button onclick="appendNumber('8', 'std')">8</button>
+                <button onclick="appendNumber('9', 'std')">9</button>
+                <button onclick="appendOperator('*', 'std')" class="btn-operator">×</button>
+
+                <button onclick="appendNumber('4', 'std')">4</button>
+                <button onclick="appendNumber('5', 'std')">5</button>
+                <button onclick="appendNumber('6', 'std')">6</button>
+                <button onclick="appendOperator('-', 'std')" class="btn-operator">−</button>
+
+                <button onclick="appendNumber('1', 'std')">1</button>
+                <button onclick="appendNumber('2', 'std')">2</button>
+                <button onclick="appendNumber('3', 'std')">3</button>
+                <button onclick="appendOperator('+', 'std')" class="btn-operator">+</button>
+
+                <button onclick="toggleSign('std')">+/-</button>
+                <button onclick="appendNumber('0', 'std')">0</button>
+                <button onclick="appendNumber('.', 'std')">,</button>
+                <button onclick="calculate('std')" class="btn-equals">=</button>
+            </div>
+        </div>
+
+        <!-- VISTA SCIENTIFICA -->
+        <div id="view-scientific" class="view">
+            <div class="display-area">
+                <div class="history" id="history-sci"></div>
+                <div class="current-input" id="display-sci">0</div>
+            </div>
+            <div class="keypad grid-scientific">
+                <!-- Riga 1: Funzioni Scientifiche -->
+                <button onclick="sciFunc('sin', 'sci')" class="btn-sci">sin</button>
+                <button onclick="sciFunc('cos', 'sci')" class="btn-sci">cos</button>
+                <button onclick="sciFunc('tan', 'sci')" class="btn-sci">tan</button>
+                <button onclick="sciFunc('log', 'sci')" class="btn-sci">log</button>
+                <button onclick="sciFunc('ln', 'sci')" class="btn-sci">ln</button>
+                <button onclick="appendOperator('(', 'sci')" class="btn-sci">(</button>
+
+                <!-- Riga 2 -->
+                <button onclick="sciFunc('sqrt', 'sci')" class="btn-sci">√</button>
+                <button onclick="appendOperator('^', 'sci')" class="btn-sci">x^y</button>
+                <button onclick="appendOperator('^2', 'sci')" class="btn-sci">x²</button>
+                <button onclick="sciFunc('e', 'sci')" class="btn-sci">e</button>
+                <button onclick="appendOperator(')', 'sci')" class="btn-sci">)</button>
+                <button onclick="appendOperator('/', 'sci')" class="btn-operator">÷</button>
+
+                <!-- Riga 3 -->
+                <button onclick="appendNumber('7', 'sci')">7</button>
+                <button onclick="appendNumber('8', 'sci')">8</button>
+                <button onclick="appendNumber('9', 'sci')">9</button>
+                <button onclick="clearDisplay('sci')" class="btn-operator">C</button>
+                <button onclick="backspace('sci')" class="btn-operator">⌫</button>
+                <button onclick="appendOperator('*', 'sci')" class="btn-operator">×</button>
+
+                <!-- Riga 4 -->
+                <button onclick="appendNumber('4', 'sci')">4</button>
+                <button onclick="appendNumber('5', 'sci')">5</button>
+                <button onclick="appendNumber('6', 'sci')">6</button>
+                <button onclick="appendNumber('1', 'sci')">1</button>
+                <button onclick="appendNumber('2', 'sci')">2</button>
+                <button onclick="appendOperator('-', 'sci')" class="btn-operator">−</button>
+
+                <!-- Riga 5 -->
+                <button onclick="appendNumber('3', 'sci')">3</button>
+                <button onclick="appendOperator('+', 'sci')" class="btn-operator">+</button>
+                <button onclick="toggleSign('sci')">+/-</button>
+                <button onclick="appendNumber('0', 'sci')">0</button>
+                <button onclick="appendNumber('.', 'sci')">,</button>
+                <button onclick="calculate('sci')" class="btn-equals">=</button>
+            </div>
+        </div>
+
+        <!-- VISTA CONVERTITORE -->
+        <div id="view-converter" class="view">
+            <div class="converter-container">
+                <div class="converter-row">
+                    <label class="converter-label">Valore</label>
+                    <div class="converter-input-group">
+                        <input type="number" id="conv-input" value="1" oninput="convert()">
+                    </div>
+                </div>
+
+                <div class="converter-row">
+                    <label class="converter-label">Da</label>
+                    <div class="converter-input-group">
+                        <select id="conv-from" onchange="convert()">
+                            <option value="m">Metri</option>
+                            <option value="km">Chilometri</option>
+                            <option value="cm">Centimetri</option>
+                            <option value="ft">Piedi</option>
+                            <option value="in">Pollici</option>
+                            <option value="kg">Chilogrammi</option>
+                            <option value="g">Grammi</option>
+                            <option value="lb">Libbre</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="converter-row">
+                    <label class="converter-label">A</label>
+                    <div class="converter-input-group">
+                        <select id="conv-to" onchange="convert()">
+                            <option value="m">Metri</option>
+                            <option value="km">Chilometri</option>
+                            <option value="cm">Centimetri</option>
+                            <option value="ft">Piedi</option>
+                            <option value="in">Pollici</option>
+                            <option value="kg">Chilogrammi</option>
+                            <option value="g">Grammi</option>
+                            <option value="lb">Libbre</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="converter-row">
+                    <label class="converter-label">Risultato</label>
+                    <div class="converter-input-group">
+                        <input type="text" id="conv-result" readonly style="background-color: #2b2b2b;">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /* --- GESTIONE MENU E VISTE --- */
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+            document.querySelector('.overlay').classList.toggle('active');
+        }
+
+        function switchMode(mode, element) {
+            // Aggiorna UI Sidebar
+            document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active-mode'));
+            element.classList.add('active-mode');
+            toggleSidebar(); // Chiudi menu
+
+            // Cambia Titolo
+            const titles = { 'standard': 'Standard', 'scientific': 'Scientifica', 'converter': 'Convertitore' };
+            document.getElementById('mode-title').innerText = titles[mode];
+
+            // Cambia Vista
+            document.querySelectorAll('.view').forEach(el => el.classList.remove('active-view'));
+            document.getElementById('view-' + mode).classList.add('active-view');
+        }
+
+        /* --- LOGICA CALCOLATRICE (Standard & Scientifica) --- */
+        // Oggetti per gestire lo stato separato per ogni modalità
+        const calcState = {
+            std: { current: '0', prev: '', op: null, reset: false },
+            sci: { current: '0', prev: '', op: null, reset: false }
+        };
+
+        function getDisplayEl(mode) { return document.getElementById(`display-${mode}`); }
+        function getHistoryEl(mode) { return document.getElementById(`history-${mode}`); }
+        function getState(mode) { return calcState[mode]; }
+
+        function updateDisplay(mode) {
+            const state = getState(mode);
+            getDisplayEl(mode).innerText = state.current.replace('.', ',');
+        }
+
+        function appendNumber(num, mode) {
+            const state = getState(mode);
+            if (state.current === '0' || state.reset) {
+                state.current = num;
+                state.reset = false;
+            } else {
+                if (num === '.' && state.current.includes('.')) return;
+                state.current += num;
+            }
+            updateDisplay(mode);
+        }
+
+        function appendOperator(op, mode) {
+            const state = getState(mode);
+            if (state.op !== null && !state.reset) calculate(mode); // Calcola catena se necessario
+            
+            state.prev = state.current;
+            state.op = op;
+            
+            let visualOp = op;
+            if(op === '*') visualOp = '×';
+            if(op === '/') visualOp = '÷';
+            
+            getHistoryEl(mode).innerText = `${state.prev} ${visualOp}`;
+            state.reset = true;
+        }
+
+        function calculate(mode) {
+            const state = getState(mode);
+            if (state.op === null || state.reset) return;
+
+            let prev = parseFloat(state.prev);
+            let current = parseFloat(state.current);
+            let result;
+
+            // Gestione parentesi e potenza per la scientifica (semplificata)
+            if (state.op === '^') {
+                result = Math.pow(prev, current);
+            } else if (state.op === '^2') {
+                 // x² è un operatore unario speciale, gestito diversamente se necessario, 
+                 // ma qui lo trattiamo come operatore binario per semplicità o lo gestiamo in sciFunc
+                 // Per ora lo lasciamo come placeholder o lo rimuoviamo dalla logica standard
+            } else {
+                switch (state.op) {
+                    case '+': result = prev + current; break;
+                    case '-': result = prev - current; break;
+                    case '*': result = prev * current; break;
+                    case '/': result = prev / current; break;
+                    case '%': result = prev % current; break;
+                    default: return;
+                }
+            }
+
+            state.current = Math.round(result * 100000000) / 100000000 + '';
+            state.op = null;
+            getHistoryEl(mode).innerText = '';
+            updateDisplay(mode);
+            state.reset = true;
+        }
+
+        function clearDisplay(mode) {
+            const state = getState(mode);
+            state.current = '0';
+            state.prev = '';
+            state.op = null;
+            getHistoryEl(mode).innerText = '';
+            updateDisplay(mode);
+        }
+
+        function backspace(mode) {
+            const state = getState(mode);
+            if (state.reset) return;
+            if (state.current.length === 1) {
+                state.current = '0';
+            } else {
+                state.current = state.current.slice(0, -1);
+            }
+            updateDisplay(mode);
+        }
+
+        function toggleSign(mode) {
+            const state = getState(mode);
+            state.current = (parseFloat(state.current) * -1).toString();
+            updateDisplay(mode);
+        }
+
+        // Funzioni Scientifiche Specifiche
+        function sciFunc(func, mode) {
+            const state = getState(mode);
+            let val = parseFloat(state.current);
+            let res;
+
+            switch(func) {
+                case 'sin': res = Math.sin(val); break;
+                case 'cos': res = Math.cos(val); break;
+                case 'tan': res = Math.tan(val); break;
+                case 'log': res = Math.log10(val); break;
+                case 'ln': res = Math.log(val); break;
+                case 'sqrt': res = Math.sqrt(val); break;
+                case 'e': res = Math.E; break;
+                default: return;
+            }
+
+            state.current = res.toString();
+            state.reset = true;
+            updateDisplay(mode);
+        }
+
+        /* --- LOGICA CONVERTITORE --- */
+        // Fattori di conversione rispetto a un'unità base (Metri per lunghezza, Grammi per peso)
+        const units = {
+            // Lunghezza (Base: m)
+            m: { type: 'len', factor: 1 },
+            km: { type: 'len', factor: 1000 },
+            cm: { type: 'len', factor: 0.01 },
+            ft: { type: 'len', factor: 0.3048 },
+            in: { type: 'len', factor: 0.0254 },
+            // Peso (Base: g)
+            kg: { type: 'mass', factor: 1000 },
+            g: { type: 'mass', factor: 1 },
+            lb: { type: 'mass', factor: 453.592 }
+        };
+
+        function convert() {
+            const val = parseFloat(document.getElementById('conv-input').value);
+            const from = document.getElementById('conv-from').value;
+            const to = document.getElementById('conv-to').value;
+            const resultField = document.getElementById('conv-result');
+
+            if (isNaN(val)) {
+                resultField.value = "";
+                return;
+            }
+
+            // Controllo compatibilità (non convertire metri in kg)
+            if (units[from].type !== units[to].type) {
+                resultField.value = "Incompatibile";
+                return;
+            }
+
+            // Formula: (Valore * FattoreDa) / FattoreA
+            // Esempio: 1 km -> m. (1 * 1000) / 1 = 1000m
+            const baseValue = val * units[from].factor;
+            const finalValue = baseValue / units[to].factor;
+
+            resultField.value = parseFloat(finalValue.toFixed(4));
+        }
+
+        // Inizializza convertitore
+        convert();
+
+        // Supporto tastiera fisica per Standard/Scientifica
+        document.addEventListener('keydown', (event) => {
+            // Determina quale vista è attiva per inviare i tasti
+            const activeView = document.querySelector('.view.active-view').id;
+            const mode = activeView.replace('view-', '');
+
+            if (mode === 'converter') return; // Tastiera disabilitata per convertitore
+
+            if (event.key >= '0' && event.key <= '9') appendNumber(event.key, mode);
+            if (event.key === '.') appendNumber('.', mode);
+            if (event.key === '=' || event.key === 'Enter') calculate(mode);
+            if (event.key === 'Backspace') backspace(mode);
+            if (event.key === 'Escape') clearDisplay(mode);
+            if (event.key === '+' || event.key === '-' || event.key === '*' || event.key === '/') {
+                appendOperator(event.key, mode);
+            }
+        });
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+[
+  {
+    "nome": "Impostazioni",
+    "file": "apps/settings.html",
+    "icona": "⚙️",
+    "preinstallato": true,
+    "id": "settings"
+  },
+  {
+    "nome": "Browser Web",
+    "file": "apps/browser.html",
+    "icona": "🌐",
+    "preinstallato": true,
+    "id": "browser"
+  },
+  {
+    "nome": "Blocco Note",
+    "file": "apps/notes.html",
+    "icona": "📝",
+    "preinstallato": false,
+    "id": "notes"
+  },
+  {
+    "nome": "Calcolatrice",
+    "file": "apps/calc.html",
+    "icona": "🧮",
+    "preinstallato": false,
+    "id": "calc"
+  },
+  {
+    "nome": "Galleria",
+    "file": "apps/gallery.html",
+    "icona": "🖼️",
+    "preinstallato": false,
+    "id": "gallery"
+  },
+  {
+    "nome": "Terminale",
+    "file": "apps/terminal.html",
+    "icona": "💻",
+    "preinstallato": false,
+    "id": "terminal"
+  }
+]

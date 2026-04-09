@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>RL OS - Desktop</title>
+<style>
+:root {
+    --primary-color: #007bff;
+    --accent-color: #667eea;
+    --window-bg: rgba(255, 255, 255, 0.95);
+    --header-height: 35px;
+    --taskbar-size: 50px;
+    --base-font-size: 16px;
+    --brightness-filter: 100%;
+}
+
+body {
+    margin: 0; padding: 0; height: 100vh;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    /* Sfondo dinamico gestito via JS */
+    background-color: #2c3e50;
+    background-size: cover; 
+    background-position: center;
+    background-repeat: no-repeat;
+    overflow: hidden; user-select: none;
+    filter: brightness(var(--brightness-filter));
+    font-size: var(--base-font-size);
+    transition: filter 0.3s ease, font-size 0.3s ease, background-image 0.5s ease;
+}
+
+/* Temi */
+body[data-theme="dark"] {
+    --window-bg: rgba(30, 30, 40, 0.95);
+    --taskbar-bg: rgba(20, 20, 30, 0.9);
+    --text-color: #ffffff;
+    --input-bg: rgba(255,255,255,0.1);
+}
+body[data-theme="light"] {
+    --window-bg: rgba(255, 255, 255, 0.95);
+    --taskbar-bg: rgba(240, 240, 245, 0.9);
+    --text-color: #333333;
+    --input-bg: rgba(255,255,255,0.8);
+}
+
+.desktop-area { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.icon {
+    position: absolute; width: 80px; text-align: center; cursor: pointer;
+    padding: 8px; border-radius: 8px; color: white; text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    pointer-events: auto; transition: background-color 0.2s, transform 0.1s;
+}
+.icon:hover { background-color: rgba(255, 255, 255, 0.2); backdrop-filter: blur(4px); }
+.icon-img {
+    width: 48px; height: 48px; background-color: rgba(255, 255, 255, 0.95);
+    border-radius: 12px; margin: 0 auto 6px auto;
+    display: flex; justify-content: center; align-items: center;
+    font-size: 24px; color: #333; box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+.icon-label { font-size: 13px; font-weight: 500; word-break: break-word; text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
+
+/* Taskbar */
+.taskbar {
+    position: absolute; bottom: 0; left: 0; width: 100%; height: var(--taskbar-size);
+    background-color: var(--taskbar-bg, rgba(240, 240, 240, 0.9)); 
+    backdrop-filter: blur(20px);
+    z-index: 9999; display: flex; align-items: center; padding: 0 10px;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+}
+.start-btn-container {
+    width: 40px; height: 40px; display: flex; justify-content: center; align-items: center;
+    cursor: pointer; margin: 0 5px; border-radius: 6px; border: none; background: transparent;
+}
+.start-btn-container:hover { background-color: rgba(255,255,255,0.2); }
+.rhombus {
+    width: 26px; height: 26px; 
+    background: linear-gradient(135deg, var(--accent-color), #00d2ff);
+    transform: rotate(45deg); box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+.rhombus::after { content: 'RL'; color: white; font-size: 10px; font-weight: bold; transform: rotate(-45deg); display:flex; justify-content:center; align-items:center; width:100%; height:100%;}
+
+.taskbar-apps { display: flex; gap: 6px; flex: 1; overflow: hidden; padding: 0 10px; }
+.clock { color: var(--text-color, #333); font-size: 13px; margin-right: 15px; font-weight: 600; }
+
+/* Start Menu */
+.start-menu {
+    position: absolute; bottom: 60px; left: 10px; width: 320px;
+    background: var(--window-bg); backdrop-filter: blur(25px);
+    border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+    padding: 20px; display: none; flex-direction: column; gap: 10px; z-index: 10000;
+    border: 1px solid rgba(255,255,255,0.1);
+}
+.start-menu.open { display: flex; animation: slideUp 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+.user-profile-start {
+    display: flex; align-items: center; padding: 10px; background: rgba(128,128,128,0.1);
+    border-radius: 8px; margin-bottom: 15px; cursor: pointer;
+}
+.avatar-small { width: 32px; height: 32px; border-radius: 50%; background: var(--accent-color); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; margin-right: 10px; font-size: 14px; }
+.user-name-start { font-size: 14px; font-weight: 600; color: var(--text-color, #333); }
+
+.start-item {
+    display: flex; align-items: center; padding: 10px 12px; border-radius: 6px;
+    cursor: pointer; border: none; background: transparent; width: 100%; text-align: left;
+    color: var(--text-color, #333);
+}
+.start-item:hover { background-color: rgba(128,128,128,0.15); }
+.start-item span { font-size: 20px; margin-right: 15px; width: 24px; text-align: center; }
+
+/* Finestre */
+.window {
+    position: absolute; background: var(--window-bg); backdrop-filter: blur(15px);
+    border-radius: 10px; box-shadow: 0 15px 40px rgba(0,0,0,0.25);
+    display: flex; flex-direction: column; min-width: 300px; min-height: 200px;
+    resize: both; overflow: hidden; border: 1px solid rgba(255,255,255,0.2);
+    animation: popIn 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes popIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+.window.maximized { top: 0 !important; left: 0 !important; width: 100% !important; height: calc(100% - 50px) !important; border-radius: 0; resize: none; }
+
+.window-header {
+    height: var(--header-height); background: rgba(128, 128, 128, 0.1);
+    border-bottom: 1px solid rgba(128,128,128,0.1); display: flex; justify-content: space-between; align-items: center;
+    padding: 0 12px; cursor: default; user-select: none;
+}
+.window-title { font-size: 13px; font-weight: 600; color: var(--text-color, #333); pointer-events: none; }
+.window-controls { display: flex; gap: 8px; }
+.win-btn { width: 12px; height: 12px; border-radius: 50%; border: none; cursor: pointer; }
+.btn-close { background: #ff5f56; } .btn-min { background: #ffbd2e; } .btn-max { background: #27c93f; }
+
+.window-content { flex: 1; position: relative; background: rgba(255,255,255,0.5); overflow: hidden; }
+.app-iframe { width: 100%; height: 100%; border: none; display: block; background: transparent; }
+
+/* Search */
+.search-bar-container {
+    display: flex; align-items: center; background: var(--input-bg);
+    border-radius: 20px; padding: 6px 12px; margin: 0 10px; width: 220px;
+    border: 1px solid rgba(255,255,255,0.1);
+}
+.search-input { border: none; background: transparent; outline: none; width: 100%; font-size: 13px; color: var(--text-color, #333); }
+.search-results {
+    position: absolute; bottom: 55px; left: 10px; width: 240px;
+    background: var(--window-bg); backdrop-filter: blur(20px);
+    border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    display: none; flex-direction: column; z-index: 10001; max-height: 300px; overflow-y: auto;
+    border: 1px solid rgba(255,255,255,0.1);
+}
+.search-results.active { display: flex; }
+.search-result-item { padding: 10px 15px; cursor: pointer; border: none; background: transparent; text-align: left; width: 100%; display:flex; align-items:center; gap:10px; color: var(--text-color, #333); }
+.search-result-item:hover { background: rgba(128,128,128,0.15); }
+
+/* Context Menu */
+.context-menu {
+    position: absolute; background: var(--window-bg); backdrop-filter: blur(20px); border-radius: 8px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2); padding: 6px 0;
+    min-width: 180px; z-index: 100000; display: none; flex-direction: column;
+    border: 1px solid rgba(255,255,255,0.1);
+}
+.ctx-item { padding: 8px 15px; cursor: pointer; border: none; background: transparent; width: 100%; text-align: left; color: var(--text-color, #333); font-size: 13px; }
+.ctx-item:hover { background-color: rgba(128,128,128,0.15); }
+
+/* Welcome */
+.welcome-modal {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: var(--window-bg); backdrop-filter: blur(20px); padding: 40px; border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4); text-align: center; z-index: 10000;
+    border: 1px solid rgba(255,255,255,0.2); max-width: 400px;
+}
+.welcome-modal h1 { color: var(--text-color, #333); margin-bottom: 10px; }
+.welcome-modal p { color: var(--text-color, #666); margin-bottom: 20px; }
+.btn-start { 
+    background: var(--accent-color); color: white; border: none; padding: 12px 30px; 
+    border-radius: 25px; cursor: pointer; margin-top: 15px; font-weight: 600; font-size: 14px;
+}
+.btn-start:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+</style>
+</head>
+<body>
+
+<main class="desktop-area" id="desktopArea"></main>
+
+<nav class="taskbar" id="taskbar">
+    <button class="start-btn-container" id="startBtn" onclick="toggleStartMenu()">
+        <div class="rhombus"></div>
+    </button>
+    <div class="search-bar-container">
+        <span style="margin-right:5px; color: var(--text-color, #666);">🔍</span>
+        <input type="text" class="search-input" placeholder="Cerca..." oninput="handleSearch(this.value)">
+        <div class="search-results" id="searchResults"></div>
+    </div>
+    <div class="taskbar-apps" id="taskbarApps"></div>
+    <time class="clock" id="clock">12:00</time>
+</nav>
+
+<div class="start-menu" id="startMenu">
+    <div class="user-profile-start" onclick="openWindow('settings')">
+        <div class="avatar-small" id="startAvatar">MR</div>
+        <div class="user-name-start" id="startUserName">Mario Rossi</div>
+    </div>
+    <h3 style="margin:0 0 10px 0; color:var(--text-color, #555); font-size:13px; text-transform:uppercase;">Applicazioni</h3>
+    <div id="startMenuItems" style="max-height: 300px; overflow-y: auto;"></div>
+    <div style="border-top:1px solid rgba(128,128,128,0.2); margin:15px 0;"></div>
+    <button class="start-item" onclick="performAction('shutdown')"><span>⏻</span> Arresta</button>
+    <button class="start-item" onclick="openWindow('settings')"><span>⚙️</span> Impostazioni</button>
+</div>
+
+<div class="context-menu" id="contextMenu"></div>
+
+<div class="welcome-modal" id="welcomeModal">
+    <h1>Benvenuto in RL OS</h1>
+    <p>Personalizza il tuo desktop dalle Impostazioni.</p>
+    <button class="btn-start" onclick="document.getElementById('welcomeModal').style.display='none'">Inizia</button>
+</div>
+
+<script>
+let appStoreDB = [];
+let installedApps = [];
+let zIndexCounter = 100;
+const openWindowsMap = {};
+
+const STORAGE_KEYS = {
+    INSTALLED: 'rl_installed_apps',
+    SETTINGS: 'rl_os_settings',
+    WALLPAPER: 'rl_wallpaper' // Nuova chiave per lo sfondo
+};
+
+const defaultSettings = {
+    theme: 'light',
+    accentColor: '#007bff',
+    fontSize: 100,
+    brightness: 100,
+    displayName: 'Mario Rossi'
+};
+
+let currentSettings = { ...defaultSettings };
+let currentWallpaper = null; // { type: 'default'|'custom', value: 'path'|'base64' }
+
+async function loadApps() {
+    try {
+        const response = await fetch('app.json');
+        if (!response.ok) throw new Error("JSON non trovato");
+        const jsonApps = await response.json();
+        appStoreDB = jsonApps.map((app, index) => ({
+            id: app.id || `app_${index}`, name: app.nome, icon: app.icona, file: app.file,
+            preinstallato: app.preinstallato, launch: () => openWindow(app.id || `app_${index}`)
+        }));
+    } catch (error) {
+        console.warn("Fallback app.json", error);
+        const fallbackJSON = [
+            { nome: "Impostazioni", file: "apps/settings.html", icona: "⚙️", preinstallato: true, id: "settings" },
+            { nome: "Browser", file: "apps/browser.html", icona: "🌐", preinstallato: true, id: "browser" },
+            { nome: "Note", file: "apps/notes.html", icona: "📝", preinstallato: false, id: "notes" }
+        ];
+        appStoreDB = fallbackJSON.map(app => ({
+            id: app.id, name: app.nome, icon: app.icona, file: app.file,
+            preinstallato: app.preinstallato, launch: () => openWindow(app.id)
+        }));
+    }
+
+    const storedApps = localStorage.getItem(STORAGE_KEYS.INSTALLED);
+    installedApps = storedApps ? JSON.parse(storedApps) : appStoreDB.filter(a => a.preinstallato).map(a => a.id);
+    if (!storedApps) saveInstalledApps();
+
+    loadUserSettings();
+    loadWallpaper();
+    initSystem();
+}
+
+function initSystem() {
+    renderDesktopIcons();
+    renderStartMenu();
+    updateUserInfoUI();
+    startClock();
+}
+
+function saveInstalledApps() {
+    localStorage.setItem(STORAGE_KEYS.INSTALLED, JSON.stringify(installedApps));
+    renderDesktopIcons();
+    renderStartMenu();
+}
+
+// === GESTIONE SFONDO (WALLPAPER) ===
+
+function loadWallpaper() {
+    const saved = localStorage.getItem(STORAGE_KEYS.WALLPAPER);
+    if (saved) {
+        try {
+            currentWallpaper = JSON.parse(saved);
+            applyWallpaper(currentWallpaper);
+        } catch (e) { console.error("Errore load wallpaper", e); }
+    } else {
+        // Default wallpaper se nessuno salvato
+        currentWallpaper = { type: 'default', value: 'img/desktop/1.png' };
+        applyWallpaper(currentWallpaper);
+    }
+}
+
+function applyWallpaper(wp) {
+    if (!wp) return;
+    document.body.style.backgroundImage = `url('${wp.value}')`;
+}
+
+function setWallpaper(type, value) {
+    currentWallpaper = { type, value };
+    try {
+        localStorage.setItem(STORAGE_KEYS.WALLPAPER, JSON.stringify(currentWallpaper));
+        applyWallpaper(currentWallpaper);
+        // Notifica alle impostazioni se aperte
+        notifySettingsChange('wallpaper', currentWallpaper);
+    } catch (e) {
+        alert("Errore: Immagine troppo grande per la memoria locale.");
+    }
+}
+
+// === GESTIONE IMPOSTAZIONI GENERALI ===
+
+function loadUserSettings() {
+    try {
+        const saved = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+        if (saved) currentSettings = { ...defaultSettings, ...JSON.parse(saved) };
+        const savedUser = localStorage.getItem('rl_user_profile');
+        if (savedUser) currentSettings.displayName = JSON.parse(savedUser).name || currentSettings.displayName;
+    } catch (e) { console.error("Errore load settings", e); }
+    applyGlobalSettings(currentSettings);
+}
+
+function applyGlobalSettings(settings) {
+    let theme = settings.theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : settings.theme;
+    document.body.setAttribute('data-theme', theme);
+    document.documentElement.style.setProperty('--accent-color', settings.accentColor);
+    document.querySelector('.rhombus').style.background = `linear-gradient(135deg, ${settings.accentColor}, #00d2ff)`;
+    document.documentElement.style.setProperty('--base-font-size', `${settings.fontSize}%`);
+    document.documentElement.style.setProperty('--brightness-filter', `${settings.brightness}%`);
+}
+
+window.addEventListener('message', (event) => {
+    if (event.data && event.data.source === 'rl-settings') {
+        if (event.data.type === 'UPDATE_SETTINGS') {
+            currentSettings = { ...currentSettings, ...event.data.payload };
+            localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(currentSettings));
+            applyGlobalSettings(currentSettings);
+            if (event.data.payload.displayName) updateUserInfoUI();
+        }
+        if (event.data.type === 'UPDATE_WALLPAPER') {
+            setWallpaper(event.data.payload.type, event.data.payload.value);
+        }
+    }
+});
+
+function notifySettingsChange(key, value) {
+    // Invia aggiornamento alla finestra impostazioni se aperta
+    const win = document.getElementById('win-settings');
+    if (win) {
+        const iframe = win.querySelector('iframe');
+        if (iframe) iframe.contentWindow.postMessage({ source: 'rl-desktop', type: 'WALLPAPER_CHANGED', payload: { type: key, value } }, '*');
+    }
+}
+
+function updateUserInfoUI() {
+    const name = currentSettings.displayName || 'Ospite';
+    const initials = name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+    document.getElementById('startUserName').textContent = name;
+    document.getElementById('startAvatar').textContent = initials;
+    document.getElementById('startAvatar').style.background = currentSettings.accentColor;
+}
+
+// === SISTEMA FINESTRE (Codice standard) ===
+function openWindow(id) {
+    if (document.getElementById('win-'+id)) { focusWindow(document.getElementById('win-'+id)); return; }
+    const app = appStoreDB.find(a => a.id === id);
+    if (!app) return;
+    const win = document.createElement('div');
+    win.className = 'window'; win.id = 'win-' + id;
+    const offset = Object.keys(openWindowsMap).length * 20;
+    win.style.cssText = `width:700px; height:500px; left:${100 + offset}px; top:${50 + offset}px; z-index:${++zIndexCounter};`;
+    win.innerHTML = `
+        <div class="window-header" onmousedown="startDrag(event, this.parentElement)">
+            <span class="window-title">${app.icon} ${app.name}</span>
+            <div class="window-controls">
+                <button class="win-btn btn-min" onclick="minimizeWindow('${id}')"></button>
+                <button class="win-btn btn-max" onclick="toggleMaximize(document.getElementById('win-${id}'))"></button>
+                <button class="win-btn btn-close" onclick="closeWindow('${id}')"></button>
+            </div>
+        </div>
+        <div class="window-content">
+            <iframe class="app-iframe" src="${app.file}" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups"></iframe>
+        </div>`;
+    win.addEventListener('mousedown', () => focusWindow(win));
+    document.body.appendChild(win);
+    openWindowsMap[id] = win;
+    updateTaskbarList();
+    document.getElementById('startMenu').classList.remove('open');
+}
+function closeWindow(id) { const win = document.getElementById('win-' + id); if (win) { win.remove(); delete openWindowsMap[id]; updateTaskbarList(); } }
+function minimizeWindow(id) { const win = document.getElementById('win-' + id); if (win) { win.style.display = 'none'; updateTaskbarList(); } }
+function focusWindow(win) { win.style.zIndex = ++zIndexCounter; win.style.display = 'flex'; }
+function toggleMaximize(win) { win.classList.toggle('maximized'); }
+
+function renderDesktopIcons() {
+    const area = document.getElementById('desktopArea'); area.innerHTML = '';
+    installedApps.forEach((appId, index) => {
+        const app = appStoreDB.find(a => a.id === appId); if (!app) return;
+        const el = document.createElement('div'); el.className = 'icon';
+        el.style.left = (index % 5) * 90 + 20 + 'px'; el.style.top = Math.floor(index / 5) * 90 + 20 + 'px';
+        el.innerHTML = `<div class="icon-img">${app.icon}</div><div class="icon-label">${app.name}</div>`;
+        el.ondblclick = () => openWindow(app.id);
+        el.oncontextmenu = (e) => showContextMenu(e, app.id, app.name);
+        area.appendChild(el);
+    });
+}
+function renderStartMenu() {
+    const container = document.getElementById('startMenuItems'); container.innerHTML = '';
+    installedApps.forEach(appId => {
+        const app = appStoreDB.find(a => a.id === appId); if (!app) return;
+        const btn = document.createElement('button'); btn.className = 'start-item';
+        btn.innerHTML = `<span>${app.icon}</span> ${app.name}`;
+        btn.onclick = () => { openWindow(app.id); }; container.appendChild(btn);
+    });
+}
+function updateTaskbarList() {
+    const container = document.getElementById('taskbarApps'); container.innerHTML = '';
+    Object.keys(openWindowsMap).forEach(id => {
+        const win = openWindowsMap[id]; const app = appStoreDB.find(a => a.id === id); if (!app) return;
+        const btn = document.createElement('button');
+        btn.style.cssText = "background:none; border:none; font-size:22px; cursor:pointer; opacity:0.6; padding: 5px 10px; border-radius: 5px; color: var(--text-color, #333);";
+        if (win.style.display !== 'none') { btn.style.opacity = "1"; btn.style.background = "rgba(128,128,128,0.2)"; btn.style.borderBottom = `2px solid var(--accent-color)`; }
+        btn.textContent = app.icon; btn.title = app.name;
+        btn.onclick = () => { if (win.style.display === 'none') { win.style.display = 'flex'; focusWindow(win); } else if (parseInt(win.style.zIndex) < zIndexCounter) { focusWindow(win); } else { minimizeWindow(id); } updateTaskbarList(); };
+        container.appendChild(btn);
+    });
+}
+function handleSearch(query) {
+    const resBox = document.getElementById('searchResults');
+    if (!query.trim()) { resBox.classList.remove('active'); return; }
+    const matches = appStoreDB.filter(app => installedApps.includes(app.id) && app.name.toLowerCase().includes(query.toLowerCase()));
+    if (matches.length > 0) {
+        resBox.innerHTML = matches.map(app => `<button class="search-result-item" onclick="openWindow('${app.id}'); document.getElementById('searchResults').classList.remove('active');"><span>${app.icon}</span> ${app.name}</button>`).join('');
+        resBox.classList.add('active');
+    } else { resBox.innerHTML = '<div style="padding:15px; color:var(--text-color, #666); text-align:center;">Nessun risultato</div>'; resBox.classList.add('active'); }
+}
+let isDragging = false, dragWin = null, dx, dy;
+function startDrag(e, win) { if (win.classList.contains('maximized')) return; isDragging = true; dragWin = win; dx = e.clientX - win.offsetLeft; dy = e.clientY - win.offsetTop; focusWindow(win); }
+document.addEventListener('mousemove', e => { if (isDragging && dragWin) { dragWin.style.left = (e.clientX - dx) + 'px'; dragWin.style.top = (e.clientY - dy) + 'px'; } });
+document.addEventListener('mouseup', () => { isDragging = false; dragWin = null; });
+function showContextMenu(e, id, name) { e.preventDefault(); const menu = document.getElementById('contextMenu'); menu.style.display = 'flex'; menu.style.left = e.clientX + 'px'; menu.style.top = e.clientY + 'px'; menu.innerHTML = `<button class="ctx-item" onclick="openWindow('${id}')">Apri</button><button class="ctx-item" onclick="alert('Disinstalla: ${name}')">Disinstalla</button>`; setTimeout(() => document.addEventListener('click', hideCtx, {once:true}), 10); }
+function hideCtx() { document.getElementById('contextMenu').style.display = 'none'; }
+function toggleStartMenu() { document.getElementById('startMenu').classList.toggle('open'); }
+function performAction(action) { if (action === 'shutdown') { document.body.innerHTML = '<div style="background:#111;color:white;height:100vh;display:flex;justify-content:center;align-items:center;flex-direction:column;"><h1>RL OS</h1><p>Arresto...</p></div>'; } }
+function startClock() { const u = () => { const n = new Date(); document.getElementById('clock').textContent = String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0'); }; u(); setInterval(u, 1000); }
+
+loadApps();
+</script>
+</body>
+</html>
+
